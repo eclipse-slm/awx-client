@@ -51,7 +51,11 @@ jobs:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           gpg-passphrase: MAVEN_GPG_PASSPHRASE
       - name: Build & Publish
-        run: mvn --batch-mode -Dgpg.skip=false deploy
+        # Maven >= 3.10 scopes credentials to the origins declared for the server id, and setup-java does not
+        # declare https://central.sonatype.com yet; credentialScope=id restores the id-only matching.
+        # Same fix as eclipse-slm/aas-sdk@47011b1. Replace by mvn-server-repository-origins once
+        # actions/setup-java#1282 is released.
+        run: mvn --batch-mode -Dgpg.skip=false deploy -Dmaven.repository.credentialScope=id
         env:
           MAVEN_USERNAME: ${{ secrets.CENTRAL_SONATYPE_TOKEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.CENTRAL_SONATYPE_TOKEN_PASSWORD }}
